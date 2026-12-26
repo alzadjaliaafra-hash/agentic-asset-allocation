@@ -121,7 +121,7 @@ def closing(run: dict) -> list:
     return out
 
 
-def stream(case: dict, chat, roster_slot, pace: bool) -> None:
+def stream(case: dict, chat, roster_slot, tray_slot, pace: bool) -> None:
     """Run the team on a case and write the conversation into the chat as it happens.
     Each person is shown writing first; their message then takes the place of the writing bubble."""
     handle = engine.start_run(case)
@@ -145,12 +145,22 @@ def stream(case: dict, chat, roster_slot, pace: bool) -> None:
         writing(who)
         if pace:
             time.sleep(min(3.4, 1.1 + len(msg.get("text", "")) / 75))
-        say(msg, state["slot"], fresh=True)
+        grouped = last_speaker() == msg["sender"]
+        if pace and UI.has_extras(msg):
+            # words first, then the table, chart or notes unfold a moment later
+            extras = ("rows", "quote", "bullets", "table", "weights", "note", "chips", "detail", "tools")
+            show(UI.message({k: v for k, v in msg.items() if k not in extras}, grouped=grouped, fresh=True), state["slot"])
+            time.sleep(0.9)
+            ss["thread"].append(msg)
+            show(UI.message(msg, grouped=grouped, late=True), state["slot"])
+        else:
+            say(msg, state["slot"], fresh=True)
         state["slot"], state["who"] = None, None
         spoken.add(who)
         if pace:
             time.sleep(0.9)
 
+    show('<div class="aa-working"><i></i>The team is working on it</div>', tray_slot)
     while True:
         item = handle["queue"].get()
         if item is DONE:
@@ -272,5 +282,5 @@ if action:
         case = engine.preset(action[1])
         if case:
             ss["runs"] = ss.get("runs", 0) + 1
-            stream(case, chat, roster_slot, pace)
+            stream(case, chat, roster_slot, chips, pace)
     st.rerun()
