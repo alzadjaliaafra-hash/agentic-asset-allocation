@@ -21,7 +21,7 @@ TEAM = {
     "panel": ("PM desk", "Portfolio Management team", "#b45309"),
     "cro": ("Huda", "Chief Risk Officer", "#dc2626"),
     "cio": ("Karim", "Chief Investment Officer", "#0f766e"),
-    "committee": ("You", "Chair, Investment Committee", "#111827"),
+    "committee": ("You", "Chair, Investment Committee", "#4338ca"),
     "team": ("Team", "Everyone", "#64748b"),
 }
 # method key -> (name, professional title, colour, the technical method, kept for the folded detail)

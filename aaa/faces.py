@@ -14,7 +14,7 @@ LOOKS = {
     "panel":      dict(bg="#fef3c7", skin="#eab890", hair="#b45309", style="cap"),
     "cro":        dict(bg="#fee2e2", skin="#e2ab84", hair="#b91c1c", style="scarf", extra="glasses"),
     "cio":        dict(bg="#d1fae5", skin="#d7a07a", hair="#374151", style="side", extra="beard"),
-    "committee":  dict(bg="#111827", skin="#f1c9a5", hair="#f59e0b", style="short"),
+    "committee":  dict(bg="#c7d2fe", skin="#f1c9a5", hair="#f59e0b", style="short"),
     "system":     dict(bg="#e2e8f0", skin="#cbd5e1", hair="#64748b", style="bot"),
     "c:policy_target":           dict(bg="#ffedd5", skin="#f3d2b3", hair="#b45309", style="bob"),
     "c:inverse_volatility":      dict(bg="#ffe4e6", skin="#c68e63", hair="#c2410c", style="short"),

@@ -42,7 +42,7 @@ CSS = """
 .aa-kind {font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8;}
 .aa-bubble {background: #fff; border: 1px solid #e2e8f0; border-radius: 4px 14px 14px 14px; padding: .65rem .85rem;
   font-size: .93rem; line-height: 1.5; color: #0f172a; overflow-wrap: anywhere;}
-.aa-msg.me .aa-bubble {background: #111827; color: #f8fafc; border-color: #111827; border-radius: 14px 4px 14px 14px;}
+.aa-msg.me .aa-bubble {background: #eef2ff; color: #1e1b4b; border-color: #c7d2fe; border-radius: 14px 4px 14px 14px;}
 .aa-msg.small .aa-bubble {background: #f8fafc; font-size: .87rem; padding: .45rem .75rem;}
 .aa-at {display: inline-block; padding: 0 .4rem; border-radius: 6px; font-weight: 600; font-size: .85em;
   background: color-mix(in srgb, var(--t) 13%, #fff); color: var(--t);}
@@ -87,7 +87,7 @@ div[data-testid="stLayoutWrapper"]:has(> .st-key-chat) {flex: 0 0 calc(100dvh - 
 .aa-roster {flex-wrap: nowrap; overflow-x: auto; margin: .2rem 0 .5rem 0; scrollbar-width: none;} .aa-chip {flex: none;}
 .aa-hero.slim {display: flex; align-items: baseline; gap: .6rem;} .aa-hero.slim span {color: #94a3b8; font-size: .78rem;}
 .st-key-chat .aa-bubble {background: #f6f7fb; border-color: #eef0f6;}
-.st-key-chat .aa-msg.me .aa-bubble {background: #111827; border-color: #111827;}
+.st-key-chat .aa-msg.me .aa-bubble {background: #eef2ff; border-color: #c7d2fe;}
 .st-key-chips button {border-radius: 999px; font-size: .8rem; padding: .15rem .8rem; min-height: 0;}
 .aa-hero.slim h1 {font-size: 1.2rem;} .block-container {padding-top: 3.2rem; padding-bottom: 1rem;}
 @keyframes aa-bounce {0%, 60%, 100% {transform: translateY(0);} 30% {transform: translateY(-4px);}}
