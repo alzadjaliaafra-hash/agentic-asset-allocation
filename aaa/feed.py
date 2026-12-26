@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 TEAM = {
     "client": ("Board Chair", "Pension fund client", "#475569"),
     "system": ("Compliance", "Compliance Officer", "#64748b"),
-    "supervisor": ("Layla", "Head of Multi-Asset Solutions", "#4f46e5"),
+    "supervisor": ("Afra", "Head of Multi-Asset Solutions", "#4f46e5"),
     "macro": ("Omar", "Chief Economist", "#0891b2"),
     "forecasts": ("Noor", "Head of Capital Market Assumptions", "#0d9488"),
     "covariance": ("Yusuf", "Head of Quantitative Risk", "#7c3aed"),
@@ -52,7 +52,7 @@ WORKING = {"supervisor": "is deciding the next step", "macro": "is reading the m
            "forecasts": "is running the return forecasts", "covariance": "is testing the risk model",
            "panel": "are building their portfolios", "cro": "is checking every portfolio against the client's policy",
            "cio": "is writing the recommendation"}
-# A short reply each person gives when Layla hands them the work (interface wording, not model output).
+# A short reply each person gives when the lead hands them the work (interface wording, not model output).
 ON_IT = {"macro": "On it. Give me a moment to read the market signals.",
          "forecasts": "Sure. Running the numbers now.",
          "covariance": "Will do. Let me look at how these assets move together.",
@@ -159,7 +159,7 @@ def _spoken(node: str, trace: List[Dict[str, Any]]) -> str:
 
 
 ASK = {
-    "macro": "what kind of market are we in?",
+    "macro": "what kind of market are we in right now?",
     "forecasts": "what returns should we plan on from each asset class?",
     "covariance": "where is the risk in this book, and what diversifies it?",
     "construction": "build me your best portfolio inside the client's limits, each in your own style. Then challenge each other and vote.",
@@ -169,7 +169,7 @@ ASK = {
 
 
 def _ack(nxt: str, state: Dict[str, Any]) -> str:
-    """Layla's short reply to what she just heard, built from the state at that moment."""
+    """The lead's short reply to what she just heard, built from the state at that moment."""
     if nxt == "forecasts":
         return f"Thanks Omar, {state.get('regime')} it is. "
     if nxt == "covariance":
@@ -201,7 +201,7 @@ def _desk(out: Dict[str, Any]) -> Dict[str, Any]:
     if ranking:
         vote = f" Our vote puts **{builder_name(ranking[0])}** first" + (f" and **{builder_name(ranking[1])}** second." if len(ranking) > 1 else ".")
     steps = len(out.get("tool_trace", [])) + len(challenges)
-    return _msg("panel", "supervisor", "desk", "", f"Six portfolios are in.{vote}", rows=rows,
+    return _msg("panel", "supervisor", "desk", "", f"Six portfolios are in.{vote}", rows=rows, plain=True,
                 detail="\n".join(challenges), detail_label=f"Processed {steps} steps: calculations, challenges and ballots")
 
 
@@ -226,7 +226,7 @@ def messages_for(node: str, out: Dict[str, Any], state: Dict[str, Any]) -> List[
             target = "panel" if nxt == "construction" else nxt
             opening, detail, label = _ack(nxt, state), "", ""
             if out.get("supervisor_plan"):
-                opening = "On it. " + _first(re.sub(r"^.*?RATIONALE[:\s]+", "", out["supervisor_plan"], flags=re.S)) + " "
+                opening = "Thank you, leave it with us. Let's start with the market. "
                 detail, label = out["supervisor_plan"], "My plan"
             if rework:
                 opening = "Huda is right, those cannot go forward. I am re-issuing the client's current policy. "
@@ -271,7 +271,7 @@ def messages_for(node: str, out: Dict[str, Any], state: Dict[str, Any]) -> List[
                    "REJECT": "I cannot recommend a portfolio."}.get(status, "")
         text = (f"I recommend **{pick}**: expected return **{rep.get('expected_return', 0):.2%}** a year, "
                 f"risk **{rep.get('volatility', 0):.2%}**. {closing}")
-        msgs.append(_msg("cio", "committee", "recommendation", "", text, weights=out.get("final_weights"),
+        msgs.append(_msg("cio", "committee", "recommendation", "", text, weights=out.get("final_weights"), plain=True,
                          bullets=[nice(r) for r in out.get("review_reasons") or []] if status == "ESCALATE" else [],
                          detail=str(out.get("board_memo", "")), detail_label="Read the board memo", status=status))
     for flag in out.get("bias_flags") or []:
