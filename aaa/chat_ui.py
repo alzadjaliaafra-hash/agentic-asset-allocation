@@ -312,7 +312,7 @@ MARK = ('<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rec
 
 def brand(live: bool) -> str:
     mode = "" if live else '<span class="aa-mode">demo</span>'
-    return f'<div class="aa-brand"><div class="aa-mark">{MARK}</div><h1>Investment team</h1>{mode}</div>'
+    return f'<div class="aa-brand"><h1>Investment team</h1>{mode}</div>'
 
 
 def agenda(step: Optional[int] = None, finished: bool = False) -> str:
