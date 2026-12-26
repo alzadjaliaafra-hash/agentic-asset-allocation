@@ -7,7 +7,6 @@ Secrets (optional, in .streamlit/secrets.toml or the host's secrets panel):
 """
 import json
 import os
-import re
 import sys
 import time
 from pathlib import Path
@@ -50,13 +49,23 @@ def get_engine():
 
 
 engine = get_engine()
+import importlib          # noqa: E402
 import chat_ui as UI      # noqa: E402
+import faces              # noqa: E402
 import feed as F          # noqa: E402
+import scenarios          # noqa: E402
 from engine import DONE   # noqa: E402
-from scenarios import SCENARIOS   # noqa: E402
+
+# The host updates files in place without restarting Python, so reload the wording and styling
+# modules whenever their files change. Otherwise an update shows old text until a manual reboot.
+for _mod in (faces, scenarios, F, UI):
+    _stamp = os.path.getmtime(_mod.__file__)
+    if getattr(_mod, "_loaded_stamp", _stamp) != _stamp:
+        importlib.reload(_mod)
+    _mod._loaded_stamp = _stamp
+SCENARIOS = scenarios.SCENARIOS
 
 MAX_RUNS_PER_SESSION = int(os.environ.get("AAA_MAX_RUNS", "12"))
-MONTH_ENDS = [str(d.date()) for d in engine.prices.index if str(d.date()) >= "2016-01-01"]
 ss = st.session_state
 ss.setdefault("thread", [])
 ss.setdefault("run", None)          # {"case", "config", "status": running|paused|done, "pending", "result"}
@@ -66,9 +75,23 @@ def show(markup: str, where=None) -> None:
     (where or st).markdown(markup, unsafe_allow_html=True)
 
 
-def say(msg: dict, where=None) -> None:
+def say(msg: dict, where=None, typed: bool = False) -> None:
+    """Add a message to the chat. `typed` writes it out a few words at a time, as a person would."""
     ss["thread"].append(msg)
-    show(UI.message(msg), where)
+    text = msg.get("text", "")
+    if not typed or msg.get("kind") == "aside" or not where:
+        show(UI.message(msg), where)
+        return
+    slot, words = where.empty(), text.split(" ")
+    step = max(2, len(words) // 14)
+    for n in range(step, len(words), step):
+        part = " ".join(words[:n])
+        if part.count("**") % 2:
+            part += "**"
+        extras = ("detail", "tools", "weights", "bullets", "rows", "chips", "note", "status", "verdict")
+        show(UI.message({**{k: v for k, v in msg.items() if k not in extras}, "text": part + " ▍"}), slot)
+        time.sleep(0.11)
+    show(UI.message(msg), slot)
 
 
 def aside(text: str) -> dict:
@@ -107,20 +130,24 @@ def stream(case: dict, chat, roster_slot, pace: bool) -> None:
     """Run the team on a case and write the conversation into the chat as it happens."""
     handle = engine.start_run(case)
     ss["run"] = {"case": case, "config": handle["config"], "status": "running", "pending": None, "result": None}
-    typing_slot, spoken = None, set()
+    typing_slot, spoken, briefed = None, set(), None
     while True:
         item = handle["queue"].get()
         if item is DONE:
             break
         kind = item.get("kind")
         if kind == "_working":
-            show(UI.roster(item["who"], spoken), roster_slot)
+            show(UI.status(item["who"], spoken), roster_slot)
             if typing_slot is not None:
                 typing_slot.empty()
+            if pace and item["who"] in F.ON_IT and briefed != item["who"]:
+                briefed = item["who"]
+                time.sleep(0.7)
+                say(bubble(item["who"], "supervisor", F.ON_IT[item["who"]], plain=True), chat, typed=True)
             typing_slot = chat.empty()
             show(UI.typing(item["who"]), typing_slot)
             if pace:
-                time.sleep(0.9)
+                time.sleep(2.2 if item["who"] != "supervisor" else 1.3)
         elif kind == "_end":
             ss["run"].update(status="paused" if item["pending"] else "done", pending=item["pending"],
                              result={"outcome": item["outcome"], "values": item["values"]})
@@ -132,9 +159,9 @@ def stream(case: dict, chat, roster_slot, pace: bool) -> None:
                 typing_slot.empty()
                 typing_slot = None
             spoken.add("panel" if item["sender"].startswith("c:") else item["sender"])
-            say(item, chat)
+            say(item, chat, typed=pace)
             if pace:
-                time.sleep(1.1)
+                time.sleep(min(3.0, 1.0 + len(item.get("text", "")) / 110))
     if typing_slot is not None:
         typing_slot.empty()
     run = ss["run"]
@@ -153,9 +180,6 @@ with st.sidebar:
         st.warning("**Demo mode.** No API key is set, so the team's sentences are scripted. The numbers, limits, checks "
                    "and outcomes are real.")
     pace = st.toggle("Natural pace", value=True, help="Off: the conversation appears as fast as it is computed.")
-    if st.button("Start a new conversation", use_container_width=True):
-        ss["thread"], ss["run"] = [], None
-        st.rerun()
     st.caption("The fund is a US public pension plan with a published investment policy. Market data: Yahoo Finance, "
                "frozen snapshot. Private-market classes use listed stand-ins (approximate). Not investment advice.")
     if engine.knowledge_missing:
@@ -165,15 +189,30 @@ with st.sidebar:
         with st.expander("For reviewers: the proved outcome"):
             st.caption(F.nice("; ".join(run_now["case"]["proof"]["proof"])))
 
-show('<div class="aa-hero slim"><h1>Your investment team</h1>'
-     + ('' if engine.live else '<span>demo mode</span>') + '</div>')
+with st.container(key="topbar", horizontal=True):
+    show(UI.brand(engine.live))
+    if st.button("New review", key="reset", help="Clear the chat and start again"):
+        ss["thread"], ss["run"] = [], None
+        st.rerun()
+
+
+def progress() -> tuple:
+    """Stage and whether it is finished, from the conversation so far."""
+    run, step = ss["run"], None
+    for m in ss["thread"]:
+        if m.get("kind") != "aside" and run:
+            key = "panel" if m["sender"].startswith("c:") else m["sender"]
+            step = UI.STEP_OF.get(key, step)
+    return step, bool(run and run["status"] == "done")
+
+
 roster_slot = st.empty()
-show(UI.roster(), roster_slot)
+show(UI.status(None, None, *progress()), roster_slot)
 
 chat = st.container(key="chat", height=520, autoscroll=True)
 if not ss["thread"]:
-    ss["thread"].append(bubble("supervisor", "committee", "Hi, I am Layla. I run the multi-asset team. Tell me what the client "
-                               "needs, or pick a situation below, and I will get everyone on it.", plain=True))
+    ss["thread"].append(bubble("supervisor", "committee", "Hi, I am Layla. I run the multi-asset team. Pick a client "
+                               "situation below and I will get everyone on it.", plain=True))
 for m in ss["thread"]:
     show(UI.message(m), chat)
 
@@ -182,30 +221,25 @@ busy = bool(run and run["status"] == "running")
 paused = bool(run and run["status"] == "paused")
 action = None
 chips = st.empty()
-with chips.container(key="chips", horizontal=True, wrap=False):
+fresh = len(ss["thread"]) <= 1
+with chips.container():
     if paused:
-        if st.button("✓ Approve, I accept the flagged points", type="primary"):
-            action = ("decide", "APPROVE", "Approved. I accept the flagged points.")
-        if st.button("✗ Reject"):
-            action = ("decide", "REJECT", "Rejected.")
+        with st.container(key="tray_decide", horizontal=True):
+            if st.button("Approve", key="approve", help="You accept the flagged points"):
+                action = ("decide", "APPROVE", "Approved. I accept the flagged points.")
+            if st.button("Reject", key="reject"):
+                action = ("decide", "REJECT", "Rejected.")
     elif not busy:
-        for cid in engine.presets:
-            if st.button(f"{SCENARIOS[cid]['icon']} {SCENARIOS[cid]['title']}", key=f"chip_{cid}"):
-                action = ("preset", cid)
-typed = st.chat_input("Approve, reject, or add a note…" if paused else "Ask the team… e.g. cap equity at 40% and add 5% gold")
-if typed and not action:
-    action = ("text", typed.strip()[:500])
+        if not fresh:
+            show('<div class="aa-traylabel">Bring the team another situation</div>')
+        with st.container(key="tray_grid" if fresh else "tray_row", horizontal=True, wrap=fresh):
+            for cid in engine.presets:
+                if st.button(f"{SCENARIOS[cid]['icon']}  {SCENARIOS[cid]['title']}", key=f"chip_{cid}"):
+                    action = ("preset", cid)
 
 if action:
     chips.empty()
-    if action[0] == "text" and paused:
-        word = action[1].lower()
-        action = (("decide", "APPROVE", action[1]) if re.search(r"\bapprov|\baccept|\byes\b|go ahead", word) else
-                  ("decide", "REJECT", action[1]) if re.search(r"\breject|\bdecline|\bno\b", word) else ("waiting", action[1]))
-    if action[0] == "waiting":
-        say(bubble("committee", "cio", action[1]), chat)
-        say(bubble("cio", "committee", "I need a clear decision before we can move: approve or reject?", plain=True), chat)
-    elif action[0] == "decide":
+    if action[0] == "decide":
         say(bubble("committee", "cio", action[2]), chat)
         try:
             run["result"] = engine.decide(run["config"], action[1], "Chair, Investment Committee", action[2], action[1] == "APPROVE")
@@ -217,25 +251,9 @@ if action:
     elif ss.get("runs", 0) >= MAX_RUNS_PER_SESSION:
         say(aside("Run limit for this session reached."), chat)
     else:
-        case = None
-        if action[0] == "preset":
-            sc = SCENARIOS[action[1]]
-            say(bubble("client", "supervisor", sc["ask"], chips=[sc["setting"]]), chat)
-            case = engine.preset(action[1])
-        else:
-            say(bubble("committee", "supervisor", action[1]), chat)
-            got = F.read_request(action[1], MONTH_ENDS)
-            if not got["understood"]:
-                say(bubble("supervisor", "committee", "I can run an allocation review for the client. Tell me what to change: a date "
-                           "(\"as of March 2020\"), an equity cap (\"cap equity at 40%\"), the consultant's optimistic "
-                           "forecasts, or an asset to add (\"5% in gold\"). Or pick a situation below.", plain=True), chat)
-            else:
-                say(aside("Layla understood: " + "; ".join(got["understood"]) + "."), chat)
-                try:
-                    case = engine.custom_case(got["as_of"], got["forecasts"], got["equity_cap"], False,
-                                              got["extra_asset"], got["extra_weight"])
-                except Exception as exc:
-                    say(aside(f"That request could not be set up: {exc}"), chat)
+        sc = SCENARIOS[action[1]]
+        say(bubble("client", "supervisor", sc["ask"], chips=[sc["setting"]]), chat)
+        case = engine.preset(action[1])
         if case:
             ss["runs"] = ss.get("runs", 0) + 1
             stream(case, chat, roster_slot, pace)
