@@ -61,3 +61,7 @@ policy alone and the app says so.
 - The chat shows each agent's output when its step finishes, not token by token. Each message's short line is composed from that agent's real figures and verdicts; its full output is folded underneath. Agent names, job titles and faces are display choices for the roles; the faces are drawn in code (`aaa/faces.py`). The board chair's words on the start screen are scenario wording (`aaa/scenarios.py`); the policy, limits, dates and prices behind each situation are real.
 - The regime rule reads market prices only. The bias screen is keyword-based.
 - An agentic pipeline cannot be cleanly backtested; nothing here claims historical performance.
+
+## Showcase notebook
+
+`notebook/Agentic_Asset_Allocation_Showcase_2026-12-26.ipynb` is the presentation edition of the notebook: the same cells, styled section banners, an architecture diagram, the team gallery, and the saved results of a dry run (scripted stand-in model; numbers, policy checks and outcomes are computed for real). Designed by Afra Al Zadjali.
