@@ -8,9 +8,9 @@ from typing import Any, Dict, List, Optional
 import faces
 import feed as F
 
-PILL = {"APPROVE": "Good to go", "ESCALATE": "Needs your sign-off", "REJECT": "Cannot proceed", "pass": "Passed", "fail": "Not signed off",
+PILL = {"APPROVED": "Approved", "REJECTED": "Rejected", "APPROVE": "Good to go", "ESCALATE": "Needs your sign-off", "REJECT": "Cannot proceed", "pass": "Passed", "fail": "Not signed off",
         "pass_with_conditions": "Passed with conditions"}
-STATUS_COLOUR = {"pass_with_conditions": "#d97706", "APPROVE": "#059669", "ESCALATE": "#d97706", "REJECT": "#dc2626", "pass": "#059669", "fail": "#dc2626"}
+STATUS_COLOUR = {"APPROVED": "#059669", "REJECTED": "#dc2626", "pass_with_conditions": "#d97706", "APPROVE": "#059669", "ESCALATE": "#d97706", "REJECT": "#dc2626", "pass": "#059669", "fail": "#dc2626"}
 
 CSS = """
 <style>
@@ -71,6 +71,25 @@ CSS = """
 .aa-card {background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: .6rem .8rem;}
 .aa-card small {color: #64748b; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em;}
 .aa-card div {font-size: 1.15rem; font-weight: 700; margin-top: .15rem;}
+.aa-aside {text-align: center; color: #94a3b8; font-size: .74rem; margin: .1rem 1.5rem .8rem 1.5rem;}
+.aa-rows {margin-top: .55rem; display: flex; flex-direction: column; gap: .35rem;}
+.aa-row {display: flex; align-items: center; gap: .55rem; padding: .35rem .5rem; background: #f8fafc; border-radius: 10px; flex-wrap: wrap;}
+.aa-row .aa-av {width: 30px; height: 30px; box-shadow: none;}
+.aa-rowmain {flex: 1 1 110px; min-width: 0; line-height: 1.2;} .aa-rowmain b {font-size: .88rem;}
+.aa-rowmain small {display: block; color: #94a3b8; font-size: .66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.aa-rownum {font-weight: 700; font-size: .86rem; text-align: right; line-height: 1.15;} .aa-rownum small {display: block; font-weight: 400; color: #94a3b8; font-size: .62rem;}
+.aa-fit {font-size: .66rem; font-weight: 700; color: var(--s); border: 1px solid var(--s); border-radius: 999px; padding: .05rem .45rem; white-space: nowrap;}
+.st-key-chat {background: #fff; border-radius: 18px; border: 1px solid #e2e8f0;}
+div[data-testid="stLayoutWrapper"]:has(> .st-key-chat) {flex: 0 0 calc(100dvh - 378px) !important; height: calc(100dvh - 378px) !important; min-height: 260px;}
+.st-key-chips {overflow-x: auto; flex-wrap: nowrap !important; padding-bottom: .2rem; scrollbar-width: none;}
+.st-key-chips > div {flex: none !important; width: auto !important;}
+.st-key-chips button p {white-space: nowrap;}
+.aa-roster {flex-wrap: nowrap; overflow-x: auto; margin: .2rem 0 .5rem 0; scrollbar-width: none;} .aa-chip {flex: none;}
+.aa-hero.slim {display: flex; align-items: baseline; gap: .6rem;} .aa-hero.slim span {color: #94a3b8; font-size: .78rem;}
+.st-key-chat .aa-bubble {background: #f6f7fb; border-color: #eef0f6;}
+.st-key-chat .aa-msg.me .aa-bubble {background: #111827; border-color: #111827;}
+.st-key-chips button {border-radius: 999px; font-size: .8rem; padding: .15rem .8rem; min-height: 0;}
+.aa-hero.slim h1 {font-size: 1.2rem;} .block-container {padding-top: 3.2rem; padding-bottom: 1rem;}
 @keyframes aa-bounce {0%, 60%, 100% {transform: translateY(0);} 30% {transform: translateY(-4px);}}
 @keyframes aa-pulse {0%, 100% {opacity: 1;} 50% {opacity: .3;}}
 @keyframes aa-in {from {opacity: 0; transform: translateY(6px);} to {opacity: 1; transform: none;}}
@@ -109,13 +128,34 @@ def phase(title: str) -> str:
     return f'<div class="aa-phase">{html.escape(title)}</div>'
 
 
+FIT_CHIP = {"APPROVE": ("fits, meets target", "#059669"), "ESCALATE": ("fits, short of target", "#d97706"),
+            "REJECT": ("breaks a limit", "#dc2626")}
+
+
+def desk_rows(rows: List[Dict[str, Any]]) -> str:
+    out = []
+    for r in rows:
+        label, colour = FIT_CHIP.get(r.get("fit"), (str(r.get("fit")), "#64748b"))
+        p = F.who(r["key"])
+        out.append(f'<div class="aa-row">{avatar(r["key"])}<div class="aa-rowmain"><b>{html.escape(r["name"])}</b>'
+                   f'<small>{html.escape(p["role"])}</small></div><div class="aa-rownum">{r["ret"]:.2%}<small>return</small></div>'
+                   f'<div class="aa-rownum">{r["risk"]:.2%}<small>risk</small></div>'
+                   f'<span class="aa-fit" style="--s:{colour}">{html.escape(label)}</span></div>')
+    return f'<div class="aa-rows">{"".join(out)}</div>'
+
+
 def message(m: Dict[str, Any]) -> str:
+    if m.get("kind") == "aside":
+        return f'<div class="aa-aside">{_fmt(m.get("text", ""))}</div>'
     s, t = F.who(m["sender"]), F.who(m["to"])
     me = m["sender"] == "committee"
     small = m["kind"] in ("review", "vote")
     parts: List[str] = []
-    mention = "" if m["to"] in ("team",) or m["sender"] == "client" else f'<span class="aa-at" style="--t:{t["colour"]}">@{html.escape(t["name"])}</span> '
-    parts.append(mention + _fmt(m.get("text", "")))
+    quiet = m["to"] in ("team",) or m["sender"] in ("client", "committee") or m.get("plain")
+    mention = "" if quiet else f'<span class="aa-at" style="--t:{t["colour"]}">@{html.escape(t["name"])}</span> '
+    parts.append(_fmt(m.get("opening", "")) + mention + _fmt(m.get("text", "")))
+    if m.get("rows"):
+        parts.append(desk_rows(m["rows"]))
     if m.get("quote"):
         parts.append(f'<div class="aa-quote">{_fmt(m["quote"])}</div>')
     if m.get("bullets"):
