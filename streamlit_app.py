@@ -75,23 +75,18 @@ def show(markup: str, where=None) -> None:
     (where or st).markdown(markup, unsafe_allow_html=True)
 
 
-def say(msg: dict, where=None, typed: bool = False) -> None:
-    """Add a message to the chat. `typed` writes it out a few words at a time, as a person would."""
+def last_speaker():
+    for m in reversed(ss["thread"]):
+        if m.get("kind") != "aside":
+            return m["sender"]
+    return None
+
+
+def say(msg: dict, where=None, fresh: bool = False) -> None:
+    """Add a message to the chat. A second message in a row from one person drops the repeated name and face."""
+    grouped = msg.get("kind") != "aside" and last_speaker() == msg["sender"]
     ss["thread"].append(msg)
-    text = msg.get("text", "")
-    if not typed or msg.get("kind") == "aside" or not where:
-        show(UI.message(msg), where)
-        return
-    slot, words = where.empty(), text.split(" ")
-    step = max(2, len(words) // 14)
-    for n in range(step, len(words), step):
-        part = " ".join(words[:n])
-        if part.count("**") % 2:
-            part += "**"
-        extras = ("detail", "tools", "weights", "bullets", "rows", "chips", "note", "status", "verdict")
-        show(UI.message({**{k: v for k, v in msg.items() if k not in extras}, "text": part + " ▍"}), slot)
-        time.sleep(0.11)
-    show(UI.message(msg), slot)
+    show(UI.message(msg, grouped=grouped, fresh=fresh), where)
 
 
 def aside(text: str) -> dict:
@@ -103,7 +98,7 @@ def bubble(sender: str, to: str, text: str, **extra) -> dict:
 
 
 def closing(run: dict) -> list:
-    """Layla's last word and the check against the proved outcome, built from the run's real result."""
+    """The lead's last word and the check against the proved outcome, built from the run's real result."""
     v, outcome, case = run["result"]["values"], run["result"]["outcome"], run["case"]
     out, status, decided = [], v.get("final_status"), v.get("committee_decision")
     rep = v.get("final_report") or {}
@@ -127,47 +122,65 @@ def closing(run: dict) -> list:
 
 
 def stream(case: dict, chat, roster_slot, pace: bool) -> None:
-    """Run the team on a case and write the conversation into the chat as it happens."""
+    """Run the team on a case and write the conversation into the chat as it happens.
+    Each person is shown writing first; their message then takes the place of the writing bubble."""
     handle = engine.start_run(case)
     ss["run"] = {"case": case, "config": handle["config"], "status": "running", "pending": None, "result": None}
-    typing_slot, spoken, briefed = None, set(), None
+    state = {"slot": None, "who": None, "stage": 0}
+    spoken, briefed = set(), None
+
+    def writing(who: str) -> None:
+        if state["slot"] is not None and state["who"] == who:
+            return
+        if state["slot"] is not None:
+            state["slot"].empty()
+        if who != "supervisor":
+            state["stage"] = max(state["stage"], UI.STEP_OF.get(who, 0))
+        show(UI.status(who, spoken, state["stage"]), roster_slot)
+        state["slot"], state["who"] = chat.empty(), who
+        show(UI.typing(who, grouped=last_speaker() == who), state["slot"])
+
+    def deliver(msg: dict) -> None:
+        who = "panel" if msg["sender"].startswith("c:") else msg["sender"]
+        writing(who)
+        if pace:
+            time.sleep(min(3.4, 1.1 + len(msg.get("text", "")) / 75))
+        say(msg, state["slot"], fresh=True)
+        state["slot"], state["who"] = None, None
+        spoken.add(who)
+        if pace:
+            time.sleep(0.9)
+
     while True:
         item = handle["queue"].get()
         if item is DONE:
             break
         kind = item.get("kind")
         if kind == "_working":
-            show(UI.status(item["who"], spoken), roster_slot)
-            if typing_slot is not None:
-                typing_slot.empty()
-            if pace and item["who"] in F.ON_IT and briefed != item["who"]:
-                briefed = item["who"]
-                time.sleep(0.7)
-                say(bubble(item["who"], "supervisor", F.ON_IT[item["who"]], plain=True), chat, typed=True)
-            typing_slot = chat.empty()
-            show(UI.typing(item["who"]), typing_slot)
-            if pace:
-                time.sleep(2.2 if item["who"] != "supervisor" else 1.3)
+            who = item["who"]
+            if pace and who in F.ON_IT and briefed != who:
+                briefed = who
+                deliver(bubble(who, "supervisor", F.ON_IT[who], plain=True))
+            writing(who)
         elif kind == "_end":
             ss["run"].update(status="paused" if item["pending"] else "done", pending=item["pending"],
                              result={"outcome": item["outcome"], "values": item["values"]})
         elif kind == "_error":
             ss["run"]["status"] = "done"
             say(aside(f"Something went wrong: {item['text']}"), chat)
+        elif kind == "aside":
+            if state["slot"] is not None:                  # keep the note above whoever is writing
+                state["slot"].empty()
+                state["slot"], state["who"] = None, None
+            say(item, chat)
         else:
-            if typing_slot is not None:
-                typing_slot.empty()
-                typing_slot = None
-            spoken.add("panel" if item["sender"].startswith("c:") else item["sender"])
-            say(item, chat, typed=pace)
-            if pace:
-                time.sleep(min(3.0, 1.0 + len(item.get("text", "")) / 110))
-    if typing_slot is not None:
-        typing_slot.empty()
+            deliver(item)
+    if state["slot"] is not None:
+        state["slot"].empty()
     run = ss["run"]
     if run["status"] == "done" and run["result"]:
         for m in closing(run):
-            say(m, chat)
+            say(m, chat, fresh=True)
 
 
 # =============================== page ===============================
@@ -202,7 +215,7 @@ def progress() -> tuple:
     for m in ss["thread"]:
         if m.get("kind") != "aside" and run:
             key = "panel" if m["sender"].startswith("c:") else m["sender"]
-            step = UI.STEP_OF.get(key, step)
+            step = max(step or 0, UI.STEP_OF.get(key, 0))
     return step, bool(run and run["status"] == "done")
 
 
@@ -211,10 +224,13 @@ show(UI.status(None, None, *progress()), roster_slot)
 
 chat = st.container(key="chat", height=520, autoscroll=True)
 if not ss["thread"]:
-    ss["thread"].append(bubble("supervisor", "committee", "Hi, I am Layla. I run the multi-asset team. Pick a client "
+    ss["thread"].append(bubble("supervisor", "committee", "Hi, I am Afra. I run the multi-asset team. Pick a client "
                                "situation below and I will get everyone on it.", plain=True))
+_prev = None
 for m in ss["thread"]:
-    show(UI.message(m), chat)
+    show(UI.message(m, grouped=m.get("kind") != "aside" and _prev == m["sender"]), chat)
+    if m.get("kind") != "aside":
+        _prev = m["sender"]
 
 run = ss["run"]
 busy = bool(run and run["status"] == "running")

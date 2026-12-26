@@ -34,7 +34,7 @@ CSS = """
 .aa-phase {display: flex; align-items: center; gap: .7rem; margin: 1.3rem 0 .7rem 0; color: #94a3b8; font-size: .72rem;
   text-transform: uppercase; letter-spacing: .12em; font-weight: 600;}
 .aa-phase:before, .aa-phase:after {content: ""; flex: 1; height: 1px; background: #e2e8f0;}
-.aa-msg {display: flex; gap: .65rem; margin: 0 0 .75rem 0; animation: aa-in .25s ease-out;}
+.aa-msg {display: flex; gap: .65rem; margin: 0 0 .75rem 0;}
 .aa-msg.me {flex-direction: row-reverse;}
 .aa-body {min-width: 0; max-width: calc(100% - 56px);}
 .aa-head {font-size: .8rem; color: #64748b; margin-bottom: .2rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: baseline;}
@@ -144,7 +144,20 @@ CSS = """
 .st-key-reject button {color: var(--clay) !important; border-color: color-mix(in srgb, var(--clay) 45%, transparent) !important;}
 .aa-traylabel {font-size: .74rem; font-weight: 600; color: #6b7c74; margin: 0 .2rem;}
 @media (max-width: 380px) {.aa-mode {display: none;}}
-@media (prefers-reduced-motion: reduce) {[class*="st-key-tray_"] button {transition: none;} .aa-typing span {animation: none;}}
+/* conversation rhythm */
+.aa-msg.fresh {animation: aa-in .32s cubic-bezier(.2, .7, .3, 1);}
+.aa-msg.grouped {margin-top: -.45rem;} .aa-msg.grouped > .aa-av {visibility: hidden; height: 0;}
+.aa-msg.grouped .aa-bubble {border-top-left-radius: 14px;}
+.st-key-chat [data-testid="stElementContainer"]:has(.aa-msg.grouped) {margin-top: -.35rem;}
+.aa-writing {display: inline-flex; align-items: center; gap: .55rem; padding: .55rem .8rem; color: #6b7c74;}
+.aa-writing em {font-style: normal; font-size: .78rem;}
+.aa-writing .dots {display: inline-flex; gap: 4px;}
+.aa-writing .dots span {width: 7px; height: 7px; border-radius: 50%; background: var(--pine); opacity: .35; animation: aa-wave 1.2s ease-in-out infinite;}
+.aa-writing .dots span:nth-child(2) {animation-delay: .18s;} .aa-writing .dots span:nth-child(3) {animation-delay: .36s;}
+@keyframes aa-wave {0%, 70%, 100% {opacity: .3; transform: translateY(0);} 35% {opacity: 1; transform: translateY(-3px);}}
+.st-key-chat {padding-bottom: .4rem;}
+.aa-step i, .aa-step::before, .aa-chip {transition: background .4s, border-color .4s, box-shadow .4s, opacity .4s;}
+@media (prefers-reduced-motion: reduce) {[class*="st-key-tray_"] button {transition: none;} .aa-writing .dots span, .aa-msg.fresh {animation: none;}}
 .aa-roster {flex-wrap: nowrap; overflow-x: auto; margin: .2rem 0 .5rem 0; scrollbar-width: none;} .aa-chip {flex: none;}
 .aa-hero.slim {display: flex; align-items: baseline; gap: .6rem;} .aa-hero.slim span {color: #94a3b8; font-size: .78rem;}
 .st-key-chat .aa-bubble {background: #f6f7fb; border-color: #eef0f6;}
@@ -204,7 +217,9 @@ def desk_rows(rows: List[Dict[str, Any]]) -> str:
     return f'<div class="aa-rows">{"".join(out)}</div>'
 
 
-def message(m: Dict[str, Any]) -> str:
+def message(m: Dict[str, Any], grouped: bool = False, fresh: bool = False) -> str:
+    """`grouped`: the same person spoke just before, so the name and face are not repeated.
+    `fresh`: the message has just arrived, so it eases in."""
     if m.get("kind") == "aside":
         return f'<div class="aa-aside">{_fmt(m.get("text", ""))}</div>'
     s, t = F.who(m["sender"]), F.who(m["to"])
@@ -240,9 +255,12 @@ def message(m: Dict[str, Any]) -> str:
     flag = m.get("status") or m.get("verdict")
     if flag:
         pill = f'<span class="aa-pill" style="--s:{STATUS_COLOUR.get(flag, "#64748b")}">{html.escape(PILL.get(flag, str(flag)))}</span>'
-    return (f'<div class="aa-msg{" me" if me else ""}{" small" if small else ""}">{avatar(m["sender"])}'
-            f'<div class="aa-body"><div class="aa-head" style="--c:{s["colour"]}"><b>{html.escape(s["name"])}</b>'
-            f'<span>{html.escape(s["role"])}</span>{pill}</div>'
+    cls = f'aa-msg{" me" if me else ""}{" small" if small else ""}{" grouped" if grouped else ""}{" fresh" if fresh else ""}'
+    head = (f'<div class="aa-head" style="--c:{s["colour"]}"><b>{html.escape(s["name"])}</b>'
+            f'<span>{html.escape(s["role"])}</span>{pill}</div>')
+    if grouped:
+        head = f'<div class="aa-head">{pill}</div>' if pill else ""
+    return (f'<div class="{cls}">{avatar(m["sender"])}<div class="aa-body">{head}'
             f'<div class="aa-bubble">{"".join(parts)}</div></div></div>')
 
 
@@ -259,11 +277,15 @@ def scenario(sc: Dict[str, str]) -> str:
             f'<p>“{html.escape(sc["ask"])}”</p><small>{html.escape(sc["setting"])}</small></div></div>')
 
 
-def typing(key: str) -> str:
+def typing(key: str, grouped: bool = False) -> str:
+    """The person is writing: their face, a bubble with moving dots, and what they are doing."""
     p = F.who(key)
     verb = F.WORKING.get(key, "is working")
-    return (f'<div class="aa-typing">{avatar(key)}<span><b style="color:{p["colour"]}">{html.escape(p["name"])}</b> {verb}</span>'
-            f'<span class="dots"><span></span><span></span><span></span></span></div>')
+    head = "" if grouped else (f'<div class="aa-head" style="--c:{p["colour"]}"><b>{html.escape(p["name"])}</b>'
+                               f'<span>{html.escape(p["role"])}</span></div>')
+    return (f'<div class="aa-msg fresh{" grouped" if grouped else ""}" aria-live="polite">{avatar(key)}<div class="aa-body">{head}'
+            f'<div class="aa-bubble aa-writing"><span class="dots"><span></span><span></span><span></span></span>'
+            f'<em>{html.escape(verb.replace("is ", "").replace("are ", ""))}</em></div></div></div>')
 
 
 STEPS = ["Brief", "Research", "Portfolios", "Risk", "Decision"]
@@ -287,8 +309,6 @@ def agenda(step: Optional[int] = None, finished: bool = False) -> str:
 
 
 def status(active: Optional[str] = None, spoken: Optional[set] = None, step: Optional[int] = None, finished: bool = False) -> str:
-    if active:
-        step = STEP_OF.get("panel" if active.startswith("c:") else active, step)
     return agenda(step, finished) + roster(active, spoken)
 
 
