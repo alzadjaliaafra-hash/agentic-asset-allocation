@@ -1,0 +1,39 @@
+{
+  "source": "Yahoo Finance via yfinance (adjusted close, month-end)",
+  "pulled_on": "2026-12-26",
+  "first_month": "2010-01-31",
+  "last_month": "2026-11-30",
+  "tickers": [
+    "ACWI",
+    "AGG",
+    "BKLN",
+    "IGF",
+    "PSP",
+    "TIP",
+    "VNQ",
+    "^IRX",
+    "^TNX",
+    "^VIX",
+    "HYG",
+    "IEF",
+    "CL=F",
+    "HG=F"
+  ],
+  "first_valid": {
+    "ACWI": "2010-01-31",
+    "AGG": "2010-01-31",
+    "BKLN": "2011-03-31",
+    "IGF": "2010-01-31",
+    "PSP": "2010-01-31",
+    "TIP": "2010-01-31",
+    "VNQ": "2010-01-31",
+    "^IRX": "2010-01-31",
+    "^TNX": "2010-01-31",
+    "^VIX": "2010-01-31",
+    "HYG": "2010-01-31",
+    "IEF": "2010-01-31",
+    "CL=F": "2010-01-31",
+    "HG=F": "2010-01-31"
+  },
+  "label": "Real market data. Illustrative use only. Verify before any external use."
+}

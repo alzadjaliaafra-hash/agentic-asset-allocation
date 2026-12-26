@@ -1,0 +1,8 @@
+config.json
+.streamlit/secrets.toml
+knowledge_sources/R*.pdf
+__pycache__/
+.pytest_cache/
+.deepeval/
+*.pyc
+aaa/_parts/

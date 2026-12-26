@@ -1,0 +1,5 @@
+-r requirements.txt
+deepeval==4.2.2
+pytest
+yfinance
+matplotlib
