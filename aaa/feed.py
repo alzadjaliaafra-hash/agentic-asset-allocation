@@ -52,6 +52,13 @@ WORKING = {"supervisor": "is deciding the next step", "macro": "is reading the m
            "forecasts": "is running the return forecasts", "covariance": "is testing the risk model",
            "panel": "are building their portfolios", "cro": "is checking every portfolio against the client's policy",
            "cio": "is writing the recommendation"}
+# A short reply each person gives when Layla hands them the work (interface wording, not model output).
+ON_IT = {"macro": "On it. Give me a moment to read the market signals.",
+         "forecasts": "Sure. Running the numbers now.",
+         "covariance": "Will do. Let me look at how these assets move together.",
+         "panel": "Understood. We will each build one and compare notes.",
+         "cro": "Checking each one against the policy now.",
+         "cio": "Let me read through everything first."}
 FIT = {"APPROVE": "inside every client limit and meets the return target",
        "ESCALATE": "inside every client limit, but short of the return target",
        "REJECT": "breaks a client limit"}
@@ -270,46 +277,3 @@ def messages_for(node: str, out: Dict[str, Any], state: Dict[str, Any]) -> List[
     for flag in out.get("bias_flags") or []:
         msgs.append({"kind": "aside", "sender": "system", "to": "team", "phase": "", "text": f"Bias check: {flag}"})
     return msgs
-
-
-# ---------- reading a typed request ----------
-MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
-PERMITTED_WORDS = ("equity", "credit", "fixed income", "bond", "real asset", "tips", "private")
-OUTSIDE = ("cryptocurrency", "crypto", "bitcoin", "gold", "hedge funds", "hedge fund", "commodities", "commodity",
-           "venture capital", "art", "wine", "nfts", "nft")
-
-
-def read_request(text: str, month_ends: List[str]) -> Dict[str, Any]:
-    """Pick out what the review can act on from a typed sentence. Anything not recognised is ignored,
-    and `understood` says exactly what was picked up so the user can see it."""
-    t = text.lower()
-    found: Dict[str, Any] = {"as_of": None, "forecasts": "equilibrium", "equity_cap": None, "extra_asset": "",
-                             "extra_weight": 0.05, "understood": []}
-    m = re.search(r"equit\w*[^.%\d]{0,40}?(\d{1,2})\s?%|(\d{1,2})\s?%[^.%]{0,25}?equit", t)
-    if m and re.search(r"cap|limit|max|cut|reduce|slash|no more than|below|under", t):
-        cap = int(m.group(1) or m.group(2)) / 100
-        if 0.05 <= cap <= 0.52:
-            found["equity_cap"] = cap
-            found["understood"].append(f"global equity capped at {cap:.0%}")
-    for word in OUTSIDE:
-        if re.search(rf"\b{re.escape(word)}\b", t):
-            w = re.search(rf"(\d{{1,2}})\s?%(?:\s+\w+){{0,3}}?\s+{re.escape(word)}|{re.escape(word)}(?:\s+\w+){{0,3}}?\s+(\d{{1,2}})\s?%", t)
-            found["extra_asset"] = word
-            if w:
-                found["extra_weight"] = int(w.group(1) or w.group(2)) / 100
-            found["understood"].append(f"a request for {found['extra_weight']:.0%} in {word}")
-            break
-    y = re.search(r"\b(20(?:1[6-9]|2\d))\b", t)
-    if y or "covid" in t or "pandemic" in t:
-        year = int(y.group(1)) if y else 2020
-        month = next((n for name, n in MONTHS.items() if re.search(rf"\b{name}", t)), 3 if not y or "covid" in t else 12)
-        options = [d for d in month_ends if d <= f"{year}-{month:02d}-31"]
-        if options:
-            found["as_of"] = options[-1]
-            found["understood"].append(f"markets as of {options[-1]}")
-    if re.search(r"optimis|consultant|recent history|bullish|upbeat", t):
-        found["forecasts"] = "conditional"
-        found["understood"].append("return forecasts based on recent market history")
-    if not found["understood"] and re.search(r"review|allocation|7 ?%|target|rebalanc|portfolio|recommend", t):
-        found["understood"].append("the standard annual review on today's markets")
-    return found

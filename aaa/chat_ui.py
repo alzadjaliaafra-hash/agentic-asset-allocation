@@ -60,7 +60,7 @@ CSS = """
 .aa-pill {display: inline-block; padding: .05rem .55rem; border-radius: 999px; color: #fff; font-size: .7rem; font-weight: 700;
   letter-spacing: .04em; background: var(--s);}
 .aa-bubble details {margin-top: .5rem; border-top: 1px dashed #e2e8f0; padding-top: .4rem;}
-.aa-bubble summary {cursor: pointer; font-size: .78rem; color: #6366f1; font-weight: 600;}
+.aa-bubble summary {cursor: pointer; font-size: .78rem; color: #0f5c4a; font-weight: 600;}
 .aa-bubble pre {white-space: pre-wrap; font-size: .78rem; line-height: 1.45; color: #334155; background: #f8fafc;
   border-radius: 8px; padding: .6rem; margin: .4rem 0 0 0; font-family: ui-monospace, monospace; max-height: 340px; overflow: auto;}
 .aa-tally {border-collapse: collapse; margin-top: .45rem; font-size: .85rem;} .aa-tally td {padding: .12rem .9rem .12rem 0; border: 0;}
@@ -80,16 +80,76 @@ CSS = """
 .aa-rownum {font-weight: 700; font-size: .86rem; text-align: right; line-height: 1.15;} .aa-rownum small {display: block; font-weight: 400; color: #94a3b8; font-size: .62rem;}
 .aa-fit {font-size: .66rem; font-weight: 700; color: var(--s); border: 1px solid var(--s); border-radius: 999px; padding: .05rem .45rem; white-space: nowrap;}
 .st-key-chat {background: #fff; border-radius: 18px; border: 1px solid #e2e8f0;}
-div[data-testid="stLayoutWrapper"]:has(> .st-key-chat) {flex: 0 0 calc(100dvh - 378px) !important; height: calc(100dvh - 378px) !important; min-height: 260px;}
-.st-key-chips {overflow-x: auto; flex-wrap: nowrap !important; padding-bottom: .2rem; scrollbar-width: none;}
-.st-key-chips > div {flex: none !important; width: auto !important;}
-.st-key-chips button p {white-space: nowrap;}
+/* ---- committee-room theme: evergreen ink, brass accent, mist surfaces ---- */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+:root {--ink: #10231c; --pine: #0f5c4a; --pine-soft: #e3efe9; --brass: #b8892b; --mist: #f1f5f2; --line: #d9e3dd; --clay: #b3402e;}
+.stApp, .stApp p, .stApp button, .aa-bubble {font-family: 'Instrument Sans', 'Source Sans', system-ui, sans-serif;}
+.stApp {background: var(--mist); color: var(--ink);}
+[data-testid="stHeader"] {background: transparent;}
+[data-testid="stMain"] {overflow: hidden !important;}
+[data-testid="stMainBlockContainer"] {height: 100%; box-sizing: border-box; padding: 3.4rem .85rem .85rem .85rem !important; max-width: 780px;}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {height: 100%; min-height: 0; display: flex; flex-direction: column; flex-wrap: nowrap; gap: .55rem;}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > * {flex: 0 0 auto;}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(style) {display: none;}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has(> .st-key-chat) {flex: 1 1 0 !important; height: auto !important; min-height: 0;}
+.st-key-chat {height: 100% !important; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 10px 30px -18px rgba(16, 35, 28, .35);}
+[data-testid="stBottom"], [data-testid="manage-app-button"], [class*="viewerBadge"], footer {display: none !important;}
+
+/* top bar */
+.st-key-topbar {align-items: center; justify-content: space-between; flex-wrap: nowrap !important;}
+.aa-brand {display: flex; align-items: center; gap: .55rem; min-width: 0;}
+.aa-mark {width: 30px; height: 30px; border-radius: 9px; background: var(--pine); display: grid; place-items: center; flex: none;}
+.aa-brand h1 {font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.12rem; font-weight: 700; letter-spacing: -.01em; margin: 0; padding: 0; color: var(--ink); white-space: nowrap;}
+.aa-mode {font-size: .68rem; font-weight: 600; color: var(--brass); border: 1px solid color-mix(in srgb, var(--brass) 45%, transparent); border-radius: 999px; padding: .05rem .45rem; white-space: nowrap;}
+.st-key-topbar button {border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--pine); font-weight: 600; font-size: .8rem; min-height: 0; padding: .3rem .8rem;}
+.st-key-topbar button:hover {border-color: var(--pine); color: var(--pine);}
+
+/* agenda: where the review is */
+.aa-agenda {display: flex; align-items: flex-start; margin: .1rem .1rem 0 .1rem;}
+.aa-step {flex: 1; position: relative; text-align: center; font-size: .68rem; font-weight: 600; color: #8a9a92;}
+.aa-step i {display: block; width: 12px; height: 12px; border-radius: 50%; margin: 0 auto .28rem auto; background: #fff; border: 2px solid var(--line); position: relative; z-index: 1;}
+.aa-step::before {content: ""; position: absolute; top: 5px; left: -50%; width: 100%; height: 2px; background: var(--line);}
+.aa-step:first-child::before {display: none;}
+.aa-step.done {color: var(--pine);} .aa-step.done i {background: var(--pine); border-color: var(--pine);} .aa-step.done::before, .aa-step.now::before {background: var(--pine);}
+.aa-step.now {color: var(--ink);} .aa-step.now i {background: var(--brass); border-color: var(--brass); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brass) 25%, transparent);}
+
+/* who is in the room */
+.aa-roster {display: flex; flex-wrap: nowrap; overflow-x: auto; gap: .35rem; margin: 0; padding: 2px; scrollbar-width: none;}
+.aa-chip {flex: none; background: #fff; border-color: var(--line); padding: .2rem .6rem .2rem .22rem; font-size: .78rem;}
+.aa-chip small {display: none;}
+
+/* chat */
+.st-key-chat .aa-bubble {background: var(--mist); border-color: #e6ede8; color: var(--ink);}
+.st-key-chat .aa-msg.me .aa-bubble {background: var(--pine-soft); border-color: #c5dccf; color: var(--ink);}
+.aa-bubble summary {color: var(--pine);}
+.aa-row {background: #fff; border: 1px solid #e6ede8;}
+
+/* action tray */
+[class*="st-key-tray_"] {gap: .45rem !important;}
+[class*="st-key-tray_"] button {width: 100%; justify-content: flex-start; text-align: left; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 600; font-size: .84rem; line-height: 1.25; padding: .6rem .75rem; min-height: 3.1rem; box-shadow: 0 1px 0 rgba(16, 35, 28, .04); transition: border-color .12s, transform .08s, background .12s;}
+[class*="st-key-tray_"] button p {font-size: .84rem; font-weight: 600;}
+[class*="st-key-tray_"] button:hover {border-color: var(--pine); background: #fbfdfc; color: var(--ink);}
+[class*="st-key-tray_"] button:active {transform: scale(.985); background: var(--pine-soft);}
+[class*="st-key-tray_"] button:focus-visible {outline: 2px solid var(--brass); outline-offset: 2px;}
+.st-key-tray_grid button p, .st-key-tray_grid button div {white-space: normal !important; overflow: visible !important; text-overflow: clip !important; text-align: left;}
+.st-key-tray_grid button {font-size: .8rem; padding: .5rem .65rem;} .st-key-tray_grid button p {font-size: .8rem !important; line-height: 1.2;}
+.st-key-tray_grid > div {flex: 1 1 calc(50% - .45rem) !important; min-width: calc(50% - .45rem); max-width: calc(50% - .225rem);}
+.st-key-tray_row {flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;}
+.st-key-tray_row > div {flex: none !important; width: auto !important;}
+.st-key-tray_row button {min-height: 0; padding: .45rem .8rem; border-radius: 999px; white-space: nowrap;} .st-key-tray_row button p {white-space: nowrap;}
+.st-key-tray_decide > div {flex: 1 1 0 !important;}
+.st-key-tray_decide button {justify-content: center; text-align: center; min-height: 3rem; font-size: .92rem;}
+.st-key-approve button {background: var(--pine) !important; border-color: var(--pine) !important; color: #fff !important; box-shadow: 0 8px 18px -10px var(--pine);}
+.st-key-approve button:hover {background: #0c4a3c !important;}
+.st-key-reject button {color: var(--clay) !important; border-color: color-mix(in srgb, var(--clay) 45%, transparent) !important;}
+.aa-traylabel {font-size: .74rem; font-weight: 600; color: #6b7c74; margin: 0 .2rem;}
+@media (max-width: 380px) {.aa-mode {display: none;}}
+@media (prefers-reduced-motion: reduce) {[class*="st-key-tray_"] button {transition: none;} .aa-typing span {animation: none;}}
 .aa-roster {flex-wrap: nowrap; overflow-x: auto; margin: .2rem 0 .5rem 0; scrollbar-width: none;} .aa-chip {flex: none;}
 .aa-hero.slim {display: flex; align-items: baseline; gap: .6rem;} .aa-hero.slim span {color: #94a3b8; font-size: .78rem;}
 .st-key-chat .aa-bubble {background: #f6f7fb; border-color: #eef0f6;}
 .st-key-chat .aa-msg.me .aa-bubble {background: #eef2ff; border-color: #c7d2fe;}
-.st-key-chips button {border-radius: 999px; font-size: .8rem; padding: .15rem .8rem; min-height: 0;}
-.aa-hero.slim h1 {font-size: 1.2rem;} .block-container {padding-top: 3.2rem; padding-bottom: 1rem;}
+.aa-hero.slim h1 {font-size: 1.15rem; margin: 0;} .aa-hero.slim {margin: 0; padding: 0;}
 @keyframes aa-bounce {0%, 60%, 100% {transform: translateY(0);} 30% {transform: translateY(-4px);}}
 @keyframes aa-pulse {0%, 100% {opacity: 1;} 50% {opacity: .3;}}
 @keyframes aa-in {from {opacity: 0; transform: translateY(6px);} to {opacity: 1; transform: none;}}
@@ -204,6 +264,32 @@ def typing(key: str) -> str:
     verb = F.WORKING.get(key, "is working")
     return (f'<div class="aa-typing">{avatar(key)}<span><b style="color:{p["colour"]}">{html.escape(p["name"])}</b> {verb}</span>'
             f'<span class="dots"><span></span><span></span><span></span></span></div>')
+
+
+STEPS = ["Brief", "Research", "Portfolios", "Risk", "Decision"]
+STEP_OF = {"client": 0, "supervisor": 0, "macro": 1, "forecasts": 1, "covariance": 1, "panel": 2, "cro": 3, "cio": 4, "committee": 4}
+MARK = ('<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="10" width="3" height="6" rx="1" fill="#fff"/>'
+        '<rect x="7.5" y="6" width="3" height="10" rx="1" fill="#fff"/><rect x="13" y="2" width="3" height="14" rx="1" fill="#e0b85a"/></svg>')
+
+
+def brand(live: bool) -> str:
+    mode = "" if live else '<span class="aa-mode">demo</span>'
+    return f'<div class="aa-brand"><div class="aa-mark">{MARK}</div><h1>Investment team</h1>{mode}</div>'
+
+
+def agenda(step: Optional[int] = None, finished: bool = False) -> str:
+    """The five stages of a review. `step` is the stage in progress; None before a review starts."""
+    out = []
+    for i, name in enumerate(STEPS):
+        cls = "" if step is None else ("done" if (i < step or finished) else ("now" if i == step else ""))
+        out.append(f'<div class="aa-step {cls}"><i></i>{name}</div>')
+    return f'<div class="aa-agenda" role="list" aria-label="Review progress">{"".join(out)}</div>'
+
+
+def status(active: Optional[str] = None, spoken: Optional[set] = None, step: Optional[int] = None, finished: bool = False) -> str:
+    if active:
+        step = STEP_OF.get("panel" if active.startswith("c:") else active, step)
+    return agenda(step, finished) + roster(active, spoken)
 
 
 def roster(active: Optional[str] = None, spoken: Optional[set] = None) -> str:
