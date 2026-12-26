@@ -57,7 +57,7 @@ policy alone and the app says so.
 
 ## Limits
 
-- Six prepared cases and a form; free-text requests are not parsed.
+- Six client situations, plus a message box. A typed request is read by simple rules for a date, an equity cap, the forecast method and an extra asset; the app says what it understood and ignores the rest.
 - The chat shows each agent's output when its step finishes, not token by token. Each message's short line is composed from that agent's real figures and verdicts; its full output is folded underneath. Agent names, job titles and faces are display choices for the roles; the faces are drawn in code (`aaa/faces.py`). The board chair's words on the start screen are scenario wording (`aaa/scenarios.py`); the policy, limits, dates and prices behind each situation are real.
 - The regime rule reads market prices only. The bias screen is keyword-based.
 - An agentic pipeline cannot be cleanly backtested; nothing here claims historical performance.
