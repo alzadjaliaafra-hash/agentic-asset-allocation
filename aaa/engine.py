@@ -129,6 +129,11 @@ class Engine:
             shadow = A.apply_delta(shadow, output)
             for m in F.messages_for(node, output, shadow):
                 q.put(m)
+            nxt = output.get("next_agent") if node == "supervisor" else None
+            if nxt and nxt != "end":
+                q.put({"kind": "_working", "who": "panel" if nxt == "construction" else nxt})
+            elif node != "supervisor":
+                q.put({"kind": "_working", "who": "supervisor"})
 
         async def go():
             try:
@@ -139,6 +144,7 @@ class Engine:
             except Exception as exc:                                    # shown in the thread, never swallowed
                 q.put({"kind": "_error", "text": f"{type(exc).__name__}: {exc}"})
             q.put(DONE)
+        q.put({"kind": "_working", "who": "supervisor"})
         asyncio.run_coroutine_threadsafe(go(), self.loop)
         return {"queue": q, "config": config}
 

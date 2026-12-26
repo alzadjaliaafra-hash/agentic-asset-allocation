@@ -38,7 +38,7 @@ outcomes are real; the agents' sentences are scripted. For a live model, set sec
 | Path | What |
 |---|---|
 | `streamlit_app.py` | The web page |
-| `aaa/engine.py`, `aaa/feed.py` | Runs the agents for the page; turns each real hand-off into a thread message |
+| `aaa/engine.py`, `aaa/feed.py`, `aaa/chat_ui.py` | Runs the agents for the page; turns each real hand-off into a chat message; draws the chat |
 | `aaa/agents.py`, `aaa/graph.py` | The agents and the LangGraph workflow (rework loop, pause for the committee) |
 | `aaa/tool_server.py`, `aaa/tools.py` | MCP tool server and every calculation |
 | `aaa/a2a_service.py` | The risk officer as an A2A service |
@@ -58,6 +58,6 @@ policy alone and the app says so.
 ## Limits
 
 - Six prepared cases and a form; free-text requests are not parsed.
-- The thread shows each agent's output when its step finishes, not token by token.
+- The chat shows each agent's output when its step finishes, not token by token. Each message's short line is composed from that agent's real figures and verdicts; its full output is folded underneath. Agent names, job titles and faces are display choices for the roles; the faces are drawn in code (`aaa/faces.py`). The board chair's words on the start screen are scenario wording (`aaa/scenarios.py`); the policy, limits, dates and prices behind each situation are real.
 - The regime rule reads market prices only. The bias screen is keyword-based.
 - An agentic pipeline cannot be cleanly backtested; nothing here claims historical performance.
