@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 TEAM = {
     "client": ("Board Chair", "Pension fund client", "#475569"),
     "system": ("Compliance", "Compliance Officer", "#64748b"),
-    "supervisor": ("Afra", "Head of Multi-Asset Solutions", "#4f46e5"),
+    "supervisor": ("Afra", "Head of Multi-Asset Solutions", "#0f5c4a"),
     "macro": ("Omar", "Chief Economist", "#0891b2"),
     "forecasts": ("Noor", "Head of Capital Market Assumptions", "#0d9488"),
     "covariance": ("Yusuf", "Head of Quantitative Risk", "#7c3aed"),

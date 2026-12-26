@@ -23,7 +23,7 @@ CSS = """
 .aa-chip small {color: #94a3b8;}
 .aa-chip.on {border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); color: #0f172a;}
 .aa-chip.done {opacity: .55;}
-.aa-av {width: 44px; height: 44px; border-radius: 50%; flex: none; box-shadow: 0 1px 3px rgba(15, 23, 42, .15);}
+.aa-av {width: 48px; height: 48px; border-radius: 50%; flex: none; box-shadow: 0 1px 3px rgba(15, 23, 42, .15);}
 .aa-chip .aa-av {width: 28px; height: 28px; box-shadow: none;}
 .aa-typing .aa-av {width: 32px; height: 32px;}
 .aa-scn {display: flex; gap: .7rem; align-items: flex-start;}
@@ -147,6 +147,7 @@ CSS = """
 /* conversation rhythm */
 .aa-msg.fresh {animation: aa-in .32s cubic-bezier(.2, .7, .3, 1);}
 .aa-msg.grouped {margin-top: -.45rem;} .aa-msg.grouped > .aa-av {visibility: hidden; height: 0;}
+.aa-chip .aa-av {width: 32px; height: 32px;} .aa-row .aa-av {width: 36px; height: 36px;}
 .aa-msg.grouped .aa-bubble {border-top-left-radius: 14px;}
 .st-key-chat [data-testid="stElementContainer"]:has(.aa-msg.grouped) {margin-top: -.35rem;}
 .aa-writing {display: inline-flex; align-items: center; gap: .55rem; padding: .55rem .8rem; color: #6b7c74;}
@@ -183,9 +184,9 @@ def _initials(name: str) -> str:
     return html.escape(name[:2].upper() if " " not in name else "".join(w[0] for w in name.split()[:2]).upper())
 
 
-def avatar(key: str) -> str:
+def avatar(key: str, talking: bool = False) -> str:
     look = key if key in faces.LOOKS else "panel"
-    return f'<img class="aa-av" src="{faces.data_uri(look)}" alt="">'
+    return f'<img class="aa-av" src="{faces.data_uri(look, talking)}" alt="">'
 
 
 def weights_bar(weights: Dict[str, float]) -> str:
@@ -283,7 +284,7 @@ def typing(key: str, grouped: bool = False) -> str:
     verb = F.WORKING.get(key, "is working")
     head = "" if grouped else (f'<div class="aa-head" style="--c:{p["colour"]}"><b>{html.escape(p["name"])}</b>'
                                f'<span>{html.escape(p["role"])}</span></div>')
-    return (f'<div class="aa-msg fresh{" grouped" if grouped else ""}" aria-live="polite">{avatar(key)}<div class="aa-body">{head}'
+    return (f'<div class="aa-msg fresh{" grouped" if grouped else ""}" aria-live="polite">{avatar(key, talking=True)}<div class="aa-body">{head}'
             f'<div class="aa-bubble aa-writing"><span class="dots"><span></span><span></span><span></span></span>'
             f'<em>{html.escape(verb.replace("is ", "").replace("are ", ""))}</em></div></div></div>')
 
@@ -318,6 +319,6 @@ def roster(active: Optional[str] = None, spoken: Optional[set] = None) -> str:
         p = F.who(key)
         cls = "on" if key == active else ("done" if spoken and key in spoken and active else "")
         dot = '<span class="aa-dot"></span>' if key == active else ""
-        chips.append(f'<div class="aa-chip {cls}" style="--c:{p["colour"]}">{avatar(key)}<span>{html.escape(p["name"])} '
+        chips.append(f'<div class="aa-chip {cls}" style="--c:{p["colour"]}">{avatar(key, talking=key == active)}<span>{html.escape(p["name"])} '
                      f'<small>{html.escape(p["role"])}</small></span>{dot}</div>')
     return f'<div class="aa-roster">{"".join(chips)}</div>'
